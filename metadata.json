@@ -1,0 +1,6 @@
+{
+  "name": "Espace Grâce",
+  "description": "Plateforme d'enregistrement, d'identification et de gestion des ouvriers et des fidèles de l'église.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

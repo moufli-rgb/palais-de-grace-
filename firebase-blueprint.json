@@ -1,0 +1,413 @@
+{
+  "entities": {
+    "Admin": {
+      "title": "Admin",
+      "description": "Responsable autorisé à administrer les inscriptions des ouvriers et des fidèles.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+          "description": "Adresse e-mail vérifiée du responsable."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Nom complet affiché du responsable."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["principal", "coordinateur"],
+          "description": "Niveau de responsabilité."
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID de l'administrateur créateur."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Horodatage serveur de création."
+        }
+      },
+      "required": ["email", "displayName", "role", "createdBy", "createdAt"]
+    },
+    "Department": {
+      "title": "Department",
+      "description": "Département ou ministère de l'église accessible en lecture publique (sans données personnelles).",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Nom du département."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 280,
+          "description": "Présentation concise du service."
+        },
+        "meetingSchedule": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Horaires habituels de réunion."
+        },
+        "leadRole": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Intitulé du responsable."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Indique si le département accueille de nouvelles inscriptions."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Horodatage serveur de création."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Horodatage serveur de mise à jour."
+        }
+      },
+      "required": ["name", "description", "meetingSchedule", "leadRole", "active", "createdAt", "updatedAt"]
+    },
+    "Worker": {
+      "title": "Worker",
+      "description": "Fiche d'enregistrement et d'identification d'un ouvrier de l'église.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID du compte ayant créé la fiche."
+        },
+        "referenceCode": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 24,
+          "pattern": "^EG-OUV-[0-9]{4}-[A-Z0-9]{4,6}$",
+          "description": "Identifiant unique de la carte d'ouvrier."
+        },
+        "firstName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Prénom de l'ouvrier."
+        },
+        "lastName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Nom de famille de l'ouvrier."
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["homme", "femme"],
+          "description": "Genre."
+        },
+        "birthDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Date de naissance au format AAAA-MM-JJ."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 24,
+          "pattern": "^[0-9+\\s\\-().]{8,24}$",
+          "description": "Numéro de téléphone principal."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+          "description": "Adresse e-mail de contact."
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Ville de résidence."
+        },
+        "neighborhood": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100,
+          "description": "Quartier ou commune."
+        },
+        "department": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Département ou ministère d'engagement."
+        },
+        "roleTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Fonction ou service exercé."
+        },
+        "availability": {
+          "type": "string",
+          "enum": ["dimanche", "semaine", "dimanche_et_semaine", "ponctuel"],
+          "description": "Disponibilité principale."
+        },
+        "startYear": {
+          "type": "integer",
+          "description": "Année d'entrée dans le service."
+        },
+        "trainingCompleted": {
+          "type": "boolean",
+          "description": "Formation des ouvriers suivie."
+        },
+        "emergencyContact": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100,
+          "description": "Personne à contacter en cas d'urgence."
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 400,
+          "description": "Message ou précision du déclarant."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["en_attente", "actif", "a_verifier", "inactif"],
+          "description": "Statut administratif de la fiche."
+        },
+        "registeredByAdmin": {
+          "type": "boolean",
+          "description": "Indique si l'inscription a été saisie par un responsable."
+        },
+        "adminNotes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 400,
+          "description": "Observations internes réservées aux responsables."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Date serveur de création."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Date serveur de dernière modification."
+        },
+        "verifiedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Date serveur de validation par un responsable."
+        }
+      },
+      "required": [
+        "ownerId",
+        "referenceCode",
+        "firstName",
+        "lastName",
+        "gender",
+        "birthDate",
+        "phone",
+        "email",
+        "city",
+        "department",
+        "roleTitle",
+        "availability",
+        "startYear",
+        "trainingCompleted",
+        "status",
+        "registeredByAdmin",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Member": {
+      "title": "Member",
+      "description": "Fiche d'enregistrement et d'identification d'un fidèle de l'église.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID du compte ayant créé la fiche."
+        },
+        "referenceCode": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 24,
+          "pattern": "^EG-FID-[0-9]{4}-[A-Z0-9]{4,6}$",
+          "description": "Identifiant unique de la carte de fidèle."
+        },
+        "firstName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Prénom du fidèle."
+        },
+        "lastName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Nom de famille du fidèle."
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["homme", "femme"],
+          "description": "Genre."
+        },
+        "birthDate": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 10,
+          "pattern": "^([0-9]{4}-[0-9]{2}-[0-9]{2})?$",
+          "description": "Date de naissance optionnelle au format AAAA-MM-JJ."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 24,
+          "pattern": "^[0-9+\\s\\-().]{8,24}$",
+          "description": "Numéro de téléphone principal."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "pattern": "^([^@\\s]+@[^@\\s]+\\.[^@\\s]+)?$",
+          "description": "Adresse e-mail optionnelle."
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Ville de résidence."
+        },
+        "neighborhood": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100,
+          "description": "Quartier ou commune."
+        },
+        "maritalStatus": {
+          "type": "string",
+          "enum": ["celibataire", "marie", "veuf", "fiance"],
+          "description": "Situation familiale."
+        },
+        "familySize": {
+          "type": "integer",
+          "description": "Nombre de personnes dans le foyer rattaché."
+        },
+        "baptized": {
+          "type": "boolean",
+          "description": "Baptisé(e) ou non."
+        },
+        "homeGroup": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80,
+          "description": "Cellule ou groupe de maison optionnel."
+        },
+        "arrivalYear": {
+          "type": "integer",
+          "description": "Année d'arrivée dans l'église."
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 400,
+          "description": "Besoin d'accueil ou précision du fidèle."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["en_attente", "actif", "a_verifier", "inactif"],
+          "description": "Statut administratif de la fiche."
+        },
+        "registeredByAdmin": {
+          "type": "boolean",
+          "description": "Indique si l'inscription a été saisie par un responsable."
+        },
+        "adminNotes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 400,
+          "description": "Observations internes réservées aux responsables."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Date serveur de création."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Date serveur de dernière modification."
+        },
+        "verifiedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Date serveur de validation par un responsable."
+        }
+      },
+      "required": [
+        "ownerId",
+        "referenceCode",
+        "firstName",
+        "lastName",
+        "gender",
+        "phone",
+        "city",
+        "maritalStatus",
+        "familySize",
+        "baptized",
+        "arrivalYear",
+        "status",
+        "registeredByAdmin",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "Liste des responsables administrateurs autorisés."
+    },
+    "/departments/{departmentId}": {
+      "schema": { "$ref": "#/entities/Department" },
+      "description": "Référentiel des départements et ministères de l'église."
+    },
+    "/workers/{workerId}": {
+      "schema": { "$ref": "#/entities/Worker" },
+      "description": "Fiches confidentielles des ouvriers de l'église."
+    },
+    "/members/{memberId}": {
+      "schema": { "$ref": "#/entities/Member" },
+      "description": "Fiches confidentielles des fidèles de l'église."
+    }
+  }
+}
