@@ -9,7 +9,6 @@ import {
   type ValidationErrors,
 } from '../lib/validation';
 import {
-  AVATAR_ASSETS,
   AVAILABILITY_LABELS,
   DEPARTMENT_NAMES,
   MARITAL_LABELS,
@@ -24,7 +23,9 @@ import {
   type WorkerFormDraft,
 } from '../types';
 import { AvatarGuide } from './AvatarGuide';
+import { Burst } from './fx';
 import { DigitalCard } from './DigitalCard';
+import { EASE, RevealTitle } from './motion';
 
 interface RegistrationFlowProps {
   initialCategory: PersonCategory;
@@ -153,17 +154,22 @@ export function RegistrationFlow({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  // Indicateur visuel uniquement : la validation reste inchangée.
+  const draft = category === 'ouvrier' ? workerDraft : memberDraft;
+  const required = [draft.firstName, draft.lastName, draft.phone, draft.city];
+  if (category === 'ouvrier') required.push(workerDraft.roleTitle);
+  const filled = required.filter((v) => v.trim()).length;
+
   if (savedRecord) {
     return (
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-10 py-8 sm:py-12 space-y-8">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-10 py-8 sm:py-12 space-y-8 relative">
+        <Burst />
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           className="no-print text-center space-y-3"
         >
           <AvatarGuide
-            src={AVATAR_ASSETS.confirmationElder}
-            alt="Confirmation d’enregistrement PDG"
             name="Fiche enregistrée"
             role={savedRecord.referenceCode}
             size="seal"
@@ -171,7 +177,13 @@ export function RegistrationFlow({
           />
         </motion.div>
 
-        <DigitalCard record={savedRecord} />
+        <motion.div
+          initial={{ opacity: 0, rotateY: -100, y: 60, transformPerspective: 900 }}
+          animate={{ opacity: 1, rotateY: 0, y: 0, transformPerspective: 900 }}
+          transition={{ delay: 0.9, duration: 1.1, ease: EASE }}
+        >
+          <DigitalCard record={savedRecord} />
+        </motion.div>
 
         <div className="no-print flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
           <button
@@ -219,7 +231,10 @@ export function RegistrationFlow({
             <span>Accueil</span>
           </button>
           <h1 className="font-serif text-[clamp(1.9rem,3.4vw,2.65rem)] font-semibold text-[#145A32] leading-tight">
-            {category === 'ouvrier' ? 'Enregistrer un ouvrier' : 'Enregistrer un fidèle'}
+            <RevealTitle
+              key={category}
+              text={category === 'ouvrier' ? 'Enregistrer un ouvrier' : 'Enregistrer un fidèle'}
+            />
           </h1>
         </div>
 
@@ -233,26 +248,40 @@ export function RegistrationFlow({
             role="tab"
             aria-selected={category === 'ouvrier'}
             onClick={() => switchCategory('ouvrier')}
-            className={`min-h-[42px] px-4 rounded-lg text-sm font-medium transition-all whitespace-nowrap cursor-pointer ${
+            className={`relative min-h-[42px] px-4 rounded-lg text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
               category === 'ouvrier'
-                ? 'bg-white text-[#145A32] shadow-sm border border-[#C6A45C]/35'
+                ? 'text-[#145A32]'
                 : 'text-[#506157] hover:text-[#145A32]'
             }`}
           >
-            Ouvrier
+            {category === 'ouvrier' && (
+              <motion.span
+                layoutId="category-pill"
+                transition={{ duration: 0.45, ease: EASE }}
+                className="absolute inset-0 rounded-lg bg-white shadow-sm border border-[#C6A45C]/50"
+              />
+            )}
+            <span className="relative">Ouvrier</span>
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={category === 'fidele'}
             onClick={() => switchCategory('fidele')}
-            className={`min-h-[42px] px-4 rounded-lg text-sm font-medium transition-all whitespace-nowrap cursor-pointer ${
+            className={`relative min-h-[42px] px-4 rounded-lg text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
               category === 'fidele'
-                ? 'bg-white text-[#145A32] shadow-sm border border-[#C6A45C]/35'
+                ? 'text-[#145A32]'
                 : 'text-[#506157] hover:text-[#145A32]'
             }`}
           >
-            Fidèle
+            {category === 'fidele' && (
+              <motion.span
+                layoutId="category-pill"
+                transition={{ duration: 0.45, ease: EASE }}
+                className="absolute inset-0 rounded-lg bg-white shadow-sm border border-[#C6A45C]/50"
+              />
+            )}
+            <span className="relative">Fidèle</span>
           </button>
         </div>
       </div>
@@ -262,16 +291,9 @@ export function RegistrationFlow({
         <div className="lg:col-span-4 lg:sticky lg:top-24">
           <div className="lg:hidden">
             <AvatarGuide
-              src={
-                category === 'ouvrier'
-                  ? AVATAR_ASSETS.workerGuide
-                  : AVATAR_ASSETS.memberGuide
-              }
-              alt="Guide d’enregistrement"
               name={category === 'ouvrier' ? 'Ouvriers' : 'Fidèles'}
               role="Saisie responsable"
               size="compact"
-              priority
               message={
                 category === 'ouvrier'
                   ? 'Renseignez les coordonnées et le département de service.'
@@ -281,12 +303,6 @@ export function RegistrationFlow({
           </div>
           <div className="hidden lg:flex flex-col items-center rounded-3xl bg-[#F7F9F7] border border-[#145A32]/8 p-6">
             <AvatarGuide
-              src={
-                category === 'ouvrier'
-                  ? AVATAR_ASSETS.workerGuide
-                  : AVATAR_ASSETS.memberGuide
-              }
-              alt="Guide d’enregistrement"
               name={category === 'ouvrier' ? 'Fiche Ouvrier' : 'Fiche Fidèle'}
               role="Saisie par responsable"
               size="medium"
@@ -301,6 +317,21 @@ export function RegistrationFlow({
 
         {/* Fast Single-Page Entry Form */}
         <form onSubmit={handleSubmit} className="lg:col-span-8 space-y-6" noValidate>
+          <div className="sticky top-12 md:top-16 z-20 bg-white py-2">
+            <div className="flex justify-between text-xs text-[#506157] mb-1.5">
+              <span>Champs obligatoires</span>
+              <span className="tabular-nums">{filled} sur {required.length}</span>
+            </div>
+            <div className="h-1 rounded-full bg-[#145A32]/10 overflow-hidden">
+              <motion.div
+                className="h-full origin-left bg-gradient-to-r from-[#145A32] to-[#C6A45C]"
+                initial={false}
+                animate={{ scaleX: filled / required.length }}
+                transition={{ duration: 0.6, ease: EASE }}
+              />
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label htmlFor="firstName" className={labelClass}>
@@ -493,7 +524,7 @@ export function RegistrationFlow({
 
           {/* Category-Specific Fields */}
           {category === 'ouvrier' ? (
-            <div className="pt-4 border-t border-[#145A32]/10 space-y-4">
+            <div key="ouvrier" className="stagger pt-4 border-t border-[#145A32]/10 space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="department" className={labelClass}>
@@ -610,7 +641,7 @@ export function RegistrationFlow({
               </label>
             </div>
           ) : (
-            <div className="pt-4 border-t border-[#145A32]/10 space-y-4">
+            <div key="fidele" className="stagger pt-4 border-t border-[#145A32]/10 space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label htmlFor="maritalStatus" className={labelClass}>

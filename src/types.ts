@@ -102,12 +102,6 @@ export interface MemberFormDraft {
 
 export const BRAND_LOGO = '/assets/aistudio/logo_3a9d320a.png';
 
-export const AVATAR_ASSETS = {
-  welcomeHost: '/src/assets/images/avatar_welcome_host_1798584493666.jpg',
-  workerGuide: '/src/assets/images/avatar_worker_guide_1798584491261.jpg',
-  memberGuide: '/src/assets/images/avatar_member_guide_1798584492846.jpg',
-  confirmationElder: '/src/assets/images/avatar_confirmation_elder_1798584492955.jpg',
-} as const;
 
 export const DEPARTMENT_NAMES: string[] = [
   'Accueil & Protocole',

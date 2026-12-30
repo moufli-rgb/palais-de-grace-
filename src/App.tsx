@@ -10,6 +10,7 @@ import { AdminDirectoryView } from './components/AdminDirectoryView';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { MobileBottomNav, TopHeader } from './components/NavigationChrome';
 import { RegistrationFlow } from './components/RegistrationFlow';
+import { Curtain, Intro, useFx } from './components/fx';
 import { loadAllRecords } from './lib/storageService';
 import type { AppView, MemberRecord, PersonCategory, WorkerRecord } from './types';
 
@@ -21,16 +22,28 @@ function AppShell() {
     members: MemberRecord[];
   }>(() => loadAllRecords());
 
+  const [intro, setIntro] = useState(() => {
+    try { return !sessionStorage.getItem('pdg-intro'); } catch { return true; }
+  });
+  const [moved, setMoved] = useState(false);
+  const endIntro = useCallback(() => {
+    try { sessionStorage.setItem('pdg-intro', '1'); } catch { /* stockage indisponible */ }
+    setIntro(false);
+  }, []);
+  useFx();
+
   const refreshRecords = useCallback(() => {
     setData(loadAllRecords());
   }, []);
 
   const navigate = useCallback((view: AppView) => {
+    setMoved(true);
     setCurrentView(view);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   const startRegistration = useCallback((cat: PersonCategory) => {
+    setMoved(true);
     setCategory(cat);
     setCurrentView('enregistrer');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -38,6 +51,8 @@ function AppShell() {
 
   return (
     <div className="min-h-dvh flex flex-col bg-white text-[#16241C]">
+      <AnimatePresence>{intro && <Intro onDone={endIntro} />}</AnimatePresence>
+      {moved && <Curtain key={currentView} />}
       <TopHeader
         currentView={currentView}
         onNavigate={navigate}
@@ -45,13 +60,13 @@ function AppShell() {
       />
 
       <main className="flex-1 pb-20 md:pb-12">
-        <AnimatePresence mode="wait">
+        {!intro && <AnimatePresence mode="wait">
           <motion.div
             key={currentView}
-            initial={{ opacity: 0, y: 6 }}
+            initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
           >
             {currentView === 'accueil' && (
               <AccueilView
@@ -81,7 +96,7 @@ function AppShell() {
               />
             )}
           </motion.div>
-        </AnimatePresence>
+        </AnimatePresence>}
       </main>
 
       <MobileBottomNav currentView={currentView} onNavigate={navigate} />

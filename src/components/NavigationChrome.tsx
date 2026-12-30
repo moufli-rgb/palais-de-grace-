@@ -1,3 +1,4 @@
+import { motion } from 'framer-motion';
 import { ClipboardList, Home, UserPlus } from 'lucide-react';
 import { BRAND_LOGO, type AppView } from '../types';
 
@@ -121,7 +122,8 @@ export function MobileBottomNav({
               }`}
             >
               {active && (
-                <span
+                <motion.span
+                  layoutId="nav-indicator"
                   aria-hidden="true"
                   className="absolute top-0 inset-x-7 h-[2px] bg-[#C6A45C] rounded-full"
                 />

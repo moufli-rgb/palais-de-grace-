@@ -1,7 +1,8 @@
 import { motion } from 'framer-motion';
 import { ArrowRight, ClipboardList, UserCheck, Users } from 'lucide-react';
-import { AVATAR_ASSETS, BRAND_LOGO, type PersonCategory } from '../types';
-import { AvatarGuide } from './AvatarGuide';
+import { BRAND_LOGO, type PersonCategory } from '../types';
+import { Counter, Motes, RoseWindow } from './fx';
+import { EASE, RevealTitle } from './motion';
 
 interface AccueilViewProps {
   workerCount: number;
@@ -17,28 +18,29 @@ export function AccueilView({
   onOpenRegistry,
 }: AccueilViewProps) {
   return (
-    <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-10 py-10 sm:py-16 lg:py-20 min-h-[calc(100dvh-8.5rem)] md:min-h-[calc(100dvh-5rem)] flex items-center">
-      <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+    <section className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-10 py-10 sm:py-16 lg:py-20 min-h-[calc(100dvh-8.5rem)] md:min-h-[calc(100dvh-5rem)] flex items-center">
+      <Motes />
+      <div className="relative w-full flex justify-center">
         {/* Main Focal Action Area */}
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-          className="lg:col-span-7 flex flex-col items-center lg:items-start text-center lg:text-left space-y-6"
+        <div
+          className="stagger flex flex-col items-center text-center space-y-6"
         >
-          <div className="flex items-center gap-3.5">
-            <img
+          <RoseWindow>
+            <motion.img
               src={BRAND_LOGO}
               alt="Logo officiel PDG"
-              className="w-20 h-20 sm:w-24 sm:h-24 object-contain mix-blend-multiply"
+              initial={{ scale: 0, rotate: -90 }}
+              animate={{ scale: 1, rotate: 0 }}
+              transition={{ type: 'spring', stiffness: 90, damping: 12, delay: 0.5 }}
+              className="relative w-20 h-20 sm:w-28 sm:h-28 object-contain mix-blend-multiply"
             />
-          </div>
+          </RoseWindow>
 
           <div className="space-y-2.5">
             <h1 className="font-serif text-[clamp(2.35rem,5vw,3.75rem)] leading-[1.06] font-semibold text-[#145A32] [text-wrap:balance]">
-              Registre des membres
+              <RevealTitle text="Registre des membres" delay={0.15} />
             </h1>
-            <p className="text-[15.5px] sm:text-[17px] leading-relaxed text-[#506157] max-w-md mx-auto lg:mx-0">
+            <p className="text-[15.5px] sm:text-[17px] leading-relaxed text-[#506157] max-w-md mx-auto">
               Espace réservé aux responsables pour enregistrer et gérer les ouvriers et les
               fidèles.
             </p>
@@ -57,7 +59,7 @@ export function AccueilView({
             <button
               type="button"
               onClick={() => onStartRegistration('fidele')}
-              className="inline-flex items-center justify-center gap-2 min-h-[54px] px-5 rounded-xl bg-white text-[#145A32] border border-[#C6A45C]/70 text-[15px] font-medium hover:bg-[#F7F9F7] active:scale-[0.985] transition-all whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 min-h-[54px] px-5 rounded-xl bg-white text-[#145A32] border border-[#C6A45C]/70 gold-trace text-[15px] font-medium hover:bg-[#F7F9F7] active:scale-[0.985] transition-all whitespace-nowrap cursor-pointer"
             >
               <Users className="w-4 h-4 text-[#8C6D2C] shrink-0" />
               <span>Nouveau fidèle</span>
@@ -67,30 +69,24 @@ export function AccueilView({
           <button
             type="button"
             onClick={onOpenRegistry}
-            className="inline-flex items-center gap-2 pt-2 text-sm font-medium text-[#145A32] hover:text-[#0E4225] transition-colors cursor-pointer min-h-[44px]"
+            className="w-full max-w-sm rounded-2xl border border-[#C6A45C]/50 bg-white/80 p-4 cursor-pointer"
           >
-            <ClipboardList className="w-4 h-4 text-[#C6A45C]" />
-            <span>Consulter le registre</span>
-            <span className="text-[#506157] font-normal tabular-nums">
-              · {workerCount} {workerCount > 1 ? 'ouvriers' : 'ouvrier'} · {memberCount}{' '}
-              {memberCount > 1 ? 'fidèles' : 'fidèle'}
+            <span className="grid grid-cols-2 divide-x divide-[#C6A45C]/40">
+              {([[workerCount, 'ouvrier'], [memberCount, 'fidèle']] as const).map(([n, label]) => (
+                <span key={label} className="flex flex-col">
+                  <span className="font-serif text-5xl text-[#145A32] tabular-nums"><Counter to={n} /></span>
+                  <span className="text-sm text-[#506157]">{n > 1 ? `${label}s` : label}</span>
+                </span>
+              ))}
             </span>
-            <ArrowRight className="w-3.5 h-3.5 text-[#C6A45C]" />
+            <span className="mt-3 flex items-center justify-center gap-2 text-sm font-medium text-[#145A32]">
+              <ClipboardList className="w-4 h-4 text-[#C6A45C]" />
+              Consulter le registre
+              <ArrowRight className="nudge-x w-3.5 h-3.5 text-[#C6A45C]" />
+            </span>
           </button>
-        </motion.div>
-
-        {/* Quiet Welcoming Avatar Companion */}
-        <div className="hidden lg:flex lg:col-span-5 justify-end">
-          <AvatarGuide
-            src={AVATAR_ASSETS.welcomeHost}
-            alt="Hôte d’accueil PDG"
-            name="Accueil PDG"
-            role="Espace responsables"
-            size="hero"
-            priority
-            message="Choisissez une catégorie pour saisir une nouvelle fiche ou ouvrez le registre."
-          />
         </div>
+
       </div>
     </section>
   );
