@@ -43,40 +43,6 @@ export function Curtain() {
   );
 }
 
-/** Rosace géométrique : se dessine puis tourne lentement. */
-export function RoseWindow({ children }: { children: React.ReactNode }) {
-  const draw = (delay: number) => ({ initial: { pathLength: 0 }, animate: { pathLength: 1 }, transition: { delay, duration: 1.6, ease: EASE } });
-  return (
-    <div className="relative w-64 h-64 sm:w-80 sm:h-80 flex items-center justify-center">
-      <div className="halo" />
-      <svg viewBox="-100 -100 200 200" fill="none" aria-hidden="true" className="absolute inset-0 w-full h-full">
-        <g className="spin">
-          {Array.from({ length: 12 }, (_, i) => (
-            <g key={i} transform={`rotate(${i * 30})`}>
-              <motion.path d="M0 -38C18 -52 18 -74 0 -88C-18 -74 -18 -52 0 -38Z" stroke={i % 2 ? '#C6A45C' : '#145A32'} strokeWidth="1.2" {...draw(0.1 + i * 0.07)} />
-            </g>
-          ))}
-        </g>
-        <circle r="94" stroke="#C6A45C" strokeDasharray="2 7" className="spin-back" />
-        <motion.circle r="36" stroke="#C6A45C" {...draw(0.8)} />
-        <g className="orbit"><circle cy="-94" r="4" fill="#C6A45C" /><circle cy="94" r="2.5" fill="#145A32" /></g>
-      </svg>
-      {children}
-    </div>
-  );
-}
-
-/** Poussières de lumière dorée. */
-export function Motes() {
-  return (
-    <div aria-hidden="true" className="absolute inset-0 overflow-hidden pointer-events-none">
-      {Array.from({ length: 14 }, (_, i) => (
-        <span key={i} className="mote" style={{ left: `${(i * 37) % 97}%`, width: 4 + (i % 3) * 3, height: 4 + (i % 3) * 3, animationDelay: `${-i * 1.3}s`, animationDuration: `${9 + (i % 5) * 2}s` }} />
-      ))}
-    </div>
-  );
-}
-
 export function Counter({ to }: { to: number }) {
   const [n, setN] = useState(0);
   useEffect(() => {
