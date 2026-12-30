@@ -36,10 +36,9 @@ function push(op: Op) {
   localStorage.setItem(QUEUE, JSON.stringify([...read<Op>(QUEUE), op]));
 }
 export function queue(op: Op) {
-  if (!supabase) return;
   push(op);
   notify();
-  void sync();
+  if (supabase) void sync();
 }
 
 /** Une seule fois par appareil : envoie les fiches déjà saisies. */
