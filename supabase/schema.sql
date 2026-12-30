@@ -22,18 +22,18 @@ alter table public.responsables enable row level security;
 alter table public.registre enable row level security;
 
 revoke all on public.responsables, public.registre from anon, authenticated;
-grant usage on schema public to authenticated;
+grant usage on schema public to anon, authenticated;
 grant select on public.responsables to authenticated;
-grant select, insert, update, delete on public.registre to authenticated;
+grant select, insert, update, delete on public.registre to anon, authenticated;
 
 drop policy if exists "voir son propre accès" on public.responsables;
 create policy "voir son propre accès" on public.responsables
   for select to authenticated using (user_id = (select auth.uid()));
 drop policy if exists "responsables du registre" on public.registre;
-create policy "responsables du registre" on public.registre
-  for all to authenticated
-  using (exists (select 1 from public.responsables r where r.user_id = (select auth.uid())))
-  with check (exists (select 1 from public.responsables r where r.user_id = (select auth.uid())));
+create policy "registre public" on public.registre
+  for all to anon, authenticated
+  using (true)
+  with check (true);
 
 -- Reprend les fiches de l'ancienne table « fiches », si elle existe
 do $$ begin

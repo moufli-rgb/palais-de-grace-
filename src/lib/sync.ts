@@ -52,7 +52,7 @@ export function migrateLocal() {
 }
 
 async function run() {
-  if (!supabase || !(await supabase.auth.getSession()).data.session) return;
+  if (!supabase) return;
   const table = () => supabase!.from('registre');
   // 1. Envoyer les modifications en attente, dans l'ordre.
   while (pending()) {

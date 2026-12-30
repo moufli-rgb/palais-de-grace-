@@ -12,6 +12,7 @@ import { MobileBottomNav, TopHeader } from './components/NavigationChrome';
 import { RegistrationFlow } from './components/RegistrationFlow';
 import { Curtain, Intro, useFx } from './components/fx';
 import { loadAllRecords } from './lib/storageService';
+import { migrateLocal, sync } from './lib/sync';
 import type { AppView, MemberRecord, PersonCategory, WorkerRecord } from './types';
 
 function AppShell() {
@@ -37,6 +38,8 @@ function AppShell() {
   }, []);
 
   useEffect(() => {
+    migrateLocal();
+    void sync();
     addEventListener('pdg-sync', refreshRecords);
     return () => removeEventListener('pdg-sync', refreshRecords);
   }, [refreshRecords]);
