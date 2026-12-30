@@ -14,23 +14,10 @@ import {
   exportBackupJson,
   exportRecordsCsv,
   importBackupJson,
-  updateMemberRecord,
-  updateWorkerRecord,
+  updateRecord,
 } from '../lib/storageService';
 import { formatFrenchDate } from '../lib/validation';
-import {
-  AVAILABILITY_LABELS,
-  DEPARTMENT_NAMES,
-  MARITAL_LABELS,
-  STATUS_LABELS,
-  type MaritalStatus,
-  type MemberRecord,
-  type PersonCategory,
-  type RecordStatus,
-  type UnifiedRecord,
-  type WorkerAvailability,
-  type WorkerRecord,
-} from '../types';
+import { STATUS_LABELS, type MemberRecord, type PersonCategory, type PersonDraft, type RecordStatus, type UnifiedRecord, type WorkerRecord } from '../types';
 import { DigitalCard } from './DigitalCard';
 
 interface AdminDirectoryViewProps {
@@ -59,21 +46,7 @@ export function AdminDirectoryView({
   const [selected, setSelected] = useState<UnifiedRecord | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  const [editPhone, setEditPhone] = useState('');
-  const [editEmail, setEditEmail] = useState('');
-  const [editCity, setEditCity] = useState('');
-  const [editNeighborhood, setEditNeighborhood] = useState('');
-  const [editStatus, setEditStatus] = useState<RecordStatus>('actif');
-  const [editNotes, setEditNotes] = useState('');
-  const [editDepartment, setEditDepartment] = useState(DEPARTMENT_NAMES[0]);
-  const [editRoleTitle, setEditRoleTitle] = useState('');
-  const [editAvailability, setEditAvailability] = useState<WorkerAvailability>('dimanche');
-  const [editTraining, setEditTraining] = useState(false);
-  const [editEmergency, setEditEmergency] = useState('');
-  const [editHomeGroup, setEditHomeGroup] = useState('');
-  const [editBaptized, setEditBaptized] = useState(false);
-  const [editMarital, setEditMarital] = useState<MaritalStatus>('celibataire');
-  const [editFamilySize, setEditFamilySize] = useState(1);
+  const [edit, setEdit] = useState<(PersonDraft & { status: RecordStatus }) | null>(null);
 
   const allRecords = useMemo<UnifiedRecord[]>(() => {
     return [
@@ -94,9 +67,7 @@ export function AdminDirectoryView({
         rec.referenceCode,
         rec.phone,
         rec.city,
-        rec.email ?? '',
-        rec.category === 'ouvrier' ? rec.department : rec.homeGroup ?? '',
-        rec.category === 'ouvrier' ? rec.roleTitle : '',
+        rec.profession ?? '',
       ]
         .join(' ')
         .toLowerCase();
@@ -114,56 +85,12 @@ export function AdminDirectoryView({
   const openDetail = (rec: UnifiedRecord) => {
     setSelected(rec);
     setConfirmDelete(false);
-    setEditPhone(rec.phone);
-    setEditEmail(rec.email ?? '');
-    setEditCity(rec.city);
-    setEditNeighborhood(rec.neighborhood ?? '');
-    setEditStatus(rec.status);
-    setEditNotes(rec.notes ?? '');
-    if (rec.category === 'ouvrier') {
-      setEditDepartment(rec.department);
-      setEditRoleTitle(rec.roleTitle);
-      setEditAvailability(rec.availability);
-      setEditTraining(rec.trainingCompleted);
-      setEditEmergency(rec.emergencyContact ?? '');
-    } else {
-      setEditHomeGroup(rec.homeGroup ?? '');
-      setEditBaptized(rec.baptized);
-      setEditMarital(rec.maritalStatus);
-      setEditFamilySize(rec.familySize);
-    }
+    setEdit({ ...rec, profession: rec.profession ?? '', emergencyContact: rec.emergencyContact ?? '' });
   };
 
   const handleSaveDetail = () => {
-    if (!selected) return;
-    if (selected.category === 'ouvrier') {
-      updateWorkerRecord(selected.id, {
-        phone: editPhone,
-        email: editEmail,
-        city: editCity,
-        neighborhood: editNeighborhood,
-        department: editDepartment,
-        roleTitle: editRoleTitle,
-        availability: editAvailability,
-        trainingCompleted: editTraining,
-        emergencyContact: editEmergency,
-        notes: editNotes,
-        status: editStatus,
-      });
-    } else {
-      updateMemberRecord(selected.id, {
-        phone: editPhone,
-        email: editEmail,
-        city: editCity,
-        neighborhood: editNeighborhood,
-        maritalStatus: editMarital,
-        familySize: editFamilySize,
-        baptized: editBaptized,
-        homeGroup: editHomeGroup,
-        notes: editNotes,
-        status: editStatus,
-      });
-    }
+    if (!selected || !edit) return;
+    updateRecord(selected.category, selected.id, edit);
     setNotice(`Fiche ${selected.referenceCode} mise à jour.`);
     setSelected(null);
     onDataChanged();
@@ -363,7 +290,7 @@ export function AdminDirectoryView({
                     </span>
                     <span aria-hidden="true">·</span>
                     <span className="truncate">
-                      {rec.category === 'ouvrier' ? rec.department : rec.city}
+                      {rec.city}
                     </span>
                     <span aria-hidden="true">·</span>
                     <span className="font-mono text-[11px] tabular-nums">
@@ -387,7 +314,7 @@ export function AdminDirectoryView({
                   <th className="py-3.5 pr-4">Référence</th>
                   <th className="py-3.5 px-4">Nom complet</th>
                   <th className="py-3.5 px-4">Catégorie</th>
-                  <th className="py-3.5 px-4">Département / Ville</th>
+                  <th className="py-3.5 px-4">Profession / Localisation</th>
                   <th className="py-3.5 px-4">Téléphone</th>
                   <th className="py-3.5 px-4">Statut</th>
                   <th className="py-3.5 pl-4 text-right">Date</th>
@@ -410,9 +337,7 @@ export function AdminDirectoryView({
                       {rec.category === 'ouvrier' ? 'Ouvrier' : 'Fidèle'}
                     </td>
                     <td className="py-4 px-4 text-[#506157]">
-                      {rec.category === 'ouvrier'
-                        ? `${rec.department} · ${rec.roleTitle}`
-                        : `${rec.city}${rec.homeGroup ? ` · ${rec.homeGroup}` : ''}`}
+                      {[rec.profession, rec.city].filter(Boolean).join(' · ')}
                     </td>
                     <td className="py-4 px-4 text-[#506157] tabular-nums whitespace-nowrap">
                       {rec.phone}
@@ -516,9 +441,9 @@ export function AdminDirectoryView({
                     <button
                       key={st}
                       type="button"
-                      onClick={() => setEditStatus(st)}
+                      onClick={() => setEdit((v) => v && { ...v, status: st })}
                       className={`min-h-[42px] px-2 rounded-xl border text-xs font-medium transition-colors cursor-pointer ${
-                        editStatus === st
+                        edit?.status === st
                           ? 'bg-[#145A32] border-[#145A32] text-white'
                           : 'bg-white border-[#145A32]/15 text-[#506157] hover:bg-[#F7F9F7]'
                       }`}
@@ -529,178 +454,23 @@ export function AdminDirectoryView({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-[#16241C] mb-1">
-                    Téléphone
-                  </label>
-                  <input
-                    type="tel"
-                    value={editPhone}
-                    onChange={(e) => setEditPhone(e.target.value)}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#145A32]/20 text-[15px]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-[#16241C] mb-1">
-                    E-mail
-                  </label>
-                  <input
-                    type="email"
-                    value={editEmail}
-                    onChange={(e) => setEditEmail(e.target.value)}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#145A32]/20 text-[15px]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-[#16241C] mb-1">
-                    Ville
-                  </label>
-                  <input
-                    type="text"
-                    value={editCity}
-                    onChange={(e) => setEditCity(e.target.value)}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#145A32]/20 text-[15px]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-[#16241C] mb-1">
-                    Quartier
-                  </label>
-                  <input
-                    type="text"
-                    value={editNeighborhood}
-                    onChange={(e) => setEditNeighborhood(e.target.value)}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#145A32]/20 text-[15px]"
-                  />
-                </div>
-              </div>
-
-              {selected.category === 'ouvrier' ? (
+              {edit && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-medium text-[#16241C] mb-1">
-                      Département
+                  {([['lastName', 'Nom'], ['firstName', 'Prénom'], ['phone', 'Téléphone'], ['profession', 'Profession'], ['city', 'Localisation'], ['emergencyContact', 'Numéro en cas d’urgence']] as const).map(([k, label]) => (
+                    <label key={k} className="block text-xs font-medium text-[#16241C]">
+                      {label}
+                      <input value={edit[k]} onChange={(e) => setEdit({ ...edit, [k]: e.target.value })} className="mt-1 w-full min-h-[44px] px-3 rounded-xl border border-[#145A32]/20 text-base" />
                     </label>
-                    <select
-                      value={editDepartment}
-                      onChange={(e) => setEditDepartment(e.target.value)}
-                      className="w-full min-h-[44px] px-3 rounded-xl border border-[#145A32]/20 bg-white text-sm"
-                    >
-                      {DEPARTMENT_NAMES.map((d) => (
-                        <option key={d} value={d}>
-                          {d}
-                        </option>
-                      ))}
+                  ))}
+                  <label className="block text-xs font-medium text-[#16241C]">
+                    Sexe
+                    <select value={edit.gender} onChange={(e) => setEdit({ ...edit, gender: e.target.value as PersonDraft['gender'] })} className="mt-1 w-full min-h-[44px] px-3 rounded-xl border border-[#145A32]/20 bg-white text-base">
+                      <option value="homme">Homme</option>
+                      <option value="femme">Femme</option>
                     </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-[#16241C] mb-1">
-                      Fonction
-                    </label>
-                    <input
-                      type="text"
-                      value={editRoleTitle}
-                      onChange={(e) => setEditRoleTitle(e.target.value)}
-                      className="w-full min-h-[44px] px-3 rounded-xl border border-[#145A32]/20 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-[#16241C] mb-1">
-                      Disponibilité
-                    </label>
-                    <select
-                      value={editAvailability}
-                      onChange={(e) =>
-                        setEditAvailability(e.target.value as WorkerAvailability)
-                      }
-                      className="w-full min-h-[44px] px-3 rounded-xl border border-[#145A32]/20 bg-white text-sm"
-                    >
-                      {(Object.keys(AVAILABILITY_LABELS) as WorkerAvailability[]).map((k) => (
-                        <option key={k} value={k}>
-                          {AVAILABILITY_LABELS[k]}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <label className="flex items-center gap-2.5 pt-5 text-sm text-[#16241C] cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={editTraining}
-                      onChange={(e) => setEditTraining(e.target.checked)}
-                      className="w-4 h-4 accent-[#145A32]"
-                    />
-                    <span>Formation suivie</span>
-                  </label>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-medium text-[#16241C] mb-1">
-                      Cellule / groupe
-                    </label>
-                    <input
-                      type="text"
-                      value={editHomeGroup}
-                      onChange={(e) => setEditHomeGroup(e.target.value)}
-                      className="w-full min-h-[44px] px-3 rounded-xl border border-[#145A32]/20 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-[#16241C] mb-1">
-                      Situation
-                    </label>
-                    <select
-                      value={editMarital}
-                      onChange={(e) => setEditMarital(e.target.value as MaritalStatus)}
-                      className="w-full min-h-[44px] px-3 rounded-xl border border-[#145A32]/20 bg-white text-sm"
-                    >
-                      {(Object.keys(MARITAL_LABELS) as MaritalStatus[]).map((k) => (
-                        <option key={k} value={k}>
-                          {MARITAL_LABELS[k]}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-[#16241C] mb-1">
-                      Personnes au foyer
-                    </label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={25}
-                      value={editFamilySize}
-                      onChange={(e) =>
-                        setEditFamilySize(parseInt(e.target.value || '1', 10))
-                      }
-                      className="w-full min-h-[44px] px-3 rounded-xl border border-[#145A32]/20 text-sm tabular-nums"
-                    />
-                  </div>
-                  <label className="flex items-center gap-2.5 pt-5 text-sm text-[#16241C] cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={editBaptized}
-                      onChange={(e) => setEditBaptized(e.target.checked)}
-                      className="w-4 h-4 accent-[#145A32]"
-                    />
-                    <span>Baptisé(e)</span>
                   </label>
                 </div>
               )}
-
-              <div>
-                <label className="block text-xs font-medium text-[#16241C] mb-1">
-                  Remarque
-                </label>
-                <textarea
-                  rows={2}
-                  maxLength={400}
-                  value={editNotes}
-                  onChange={(e) => setEditNotes(e.target.value)}
-                  className="w-full p-3 rounded-xl border border-[#145A32]/20 text-sm resize-none"
-                />
-              </div>
             </div>
 
             <div className="no-print flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-[#145A32]/10">

@@ -1,11 +1,5 @@
 import { formatFrenchDate } from '../lib/validation';
-import {
-  AVAILABILITY_LABELS,
-  BRAND_LOGO,
-  MARITAL_LABELS,
-  STATUS_LABELS,
-  type UnifiedRecord,
-} from '../types';
+import { BRAND_LOGO, STATUS_LABELS, type UnifiedRecord } from '../types';
 import { VerificationMatrix } from './BrandSeal';
 
 export function DigitalCard({ record }: { record: UnifiedRecord }) {
@@ -58,58 +52,21 @@ export function DigitalCard({ record }: { record: UnifiedRecord }) {
             </h3>
             <p className="text-xs text-[#506157] tabular-nums mt-0.5">
               {record.phone}
-              {record.city ? ` · ${record.city}` : ''}
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 text-sm border-t border-[#145A32]/10 pt-4">
-            {isWorker ? (
-              <>
-                <div>
-                  <span className="block text-[11px] text-[#506157]">Département</span>
-                  <span className="font-medium text-[#145A32]">{record.department}</span>
-                </div>
-                <div>
-                  <span className="block text-[11px] text-[#506157]">Fonction</span>
-                  <span className="font-medium text-[#16241C]">{record.roleTitle}</span>
-                </div>
-                <div>
-                  <span className="block text-[11px] text-[#506157]">Disponibilité</span>
-                  <span className="text-[#16241C]">
-                    {AVAILABILITY_LABELS[record.availability]}
-                  </span>
-                </div>
-                <div>
-                  <span className="block text-[11px] text-[#506157]">En service depuis</span>
-                  <span className="tabular-nums text-[#16241C]">{record.startYear}</span>
-                </div>
-              </>
-            ) : (
-              <>
-                <div>
-                  <span className="block text-[11px] text-[#506157]">Situation</span>
-                  <span className="font-medium text-[#16241C]">
-                    {MARITAL_LABELS[record.maritalStatus]}
-                  </span>
-                </div>
-                <div>
-                  <span className="block text-[11px] text-[#506157]">Foyer</span>
-                  <span className="tabular-nums text-[#16241C]">
-                    {record.familySize} {record.familySize > 1 ? 'personnes' : 'personne'}
-                  </span>
-                </div>
-                <div>
-                  <span className="block text-[11px] text-[#506157]">Cellule / groupe</span>
-                  <span className="text-[#16241C]">
-                    {record.homeGroup || 'À attribuer'}
-                  </span>
-                </div>
-                <div>
-                  <span className="block text-[11px] text-[#506157]">Membre depuis</span>
-                  <span className="tabular-nums text-[#16241C]">{record.arrivalYear}</span>
-                </div>
-              </>
-            )}
+            {([
+              ['Profession', record.profession],
+              ['Sexe', record.gender === 'homme' ? 'Homme' : 'Femme'],
+              ['Localisation', record.city],
+              ['En cas d’urgence', record.emergencyContact],
+            ] as const).map(([label, value]) => (
+              <div key={label}>
+                <span className="block text-[11px] text-[#506157]">{label}</span>
+                <span className="font-medium text-[#16241C] break-words">{value || '—'}</span>
+              </div>
+            ))}
           </div>
         </div>
 

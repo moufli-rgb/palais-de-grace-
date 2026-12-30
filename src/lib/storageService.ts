@@ -1,11 +1,7 @@
-import type {
-  MemberFormDraft,
-  MemberRecord,
-  RecordStatus,
-  WorkerFormDraft,
-  WorkerRecord,
-} from '../types';
+import type { MemberRecord, PersonCategory, PersonDraft, PersonRecord, WorkerRecord } from '../types';
 import { cleanText, generateRecordId, generateReferenceCode, LIMITS } from './validation';
+
+import { queue } from './sync';
 
 const STORAGE_KEY_WORKERS = 'pdg_registre_ouvriers_v1';
 const STORAGE_KEY_MEMBERS = 'pdg_registre_fideles_v1';
@@ -40,145 +36,39 @@ export function loadAllRecords(): StoredData {
   return { workers, members };
 }
 
-export function addWorkerRecord(draft: WorkerFormDraft): WorkerRecord {
+const clean = (d: PersonDraft): PersonDraft => ({
+  firstName: cleanText(d.firstName, LIMITS.nameMax),
+  lastName: cleanText(d.lastName, LIMITS.nameMax),
+  gender: d.gender,
+  phone: cleanText(d.phone, LIMITS.phoneMax),
+  profession: cleanText(d.profession, 80),
+  city: cleanText(d.city, LIMITS.cityMax),
+  emergencyContact: cleanText(d.emergencyContact, LIMITS.phoneMax),
+});
+const keyOf = (c: PersonCategory) => (c === 'ouvrier' ? STORAGE_KEY_WORKERS : STORAGE_KEY_MEMBERS);
+
+export function addRecord(category: PersonCategory, draft: PersonDraft): PersonRecord {
   const now = new Date().toISOString();
-  const record: WorkerRecord = {
-    id: generateRecordId('ouv'),
-    referenceCode: generateReferenceCode('ouvrier'),
-    firstName: cleanText(draft.firstName, LIMITS.nameMax),
-    lastName: cleanText(draft.lastName, LIMITS.nameMax),
-    gender: draft.gender,
-    birthDate: draft.birthDate.trim() || undefined,
-    phone: cleanText(draft.phone, LIMITS.phoneMax),
-    email: cleanText(draft.email, LIMITS.emailMax).toLowerCase() || undefined,
-    city: cleanText(draft.city, LIMITS.cityMax),
-    neighborhood: cleanText(draft.neighborhood, LIMITS.neighborhoodMax) || undefined,
-    department: cleanText(draft.department, LIMITS.departmentMax),
-    roleTitle: cleanText(draft.roleTitle, LIMITS.roleTitleMax),
-    availability: draft.availability,
-    startYear: Math.round(draft.startYear),
-    trainingCompleted: Boolean(draft.trainingCompleted),
-    emergencyContact:
-      cleanText(draft.emergencyContact, LIMITS.emergencyContactMax) || undefined,
-    notes: cleanText(draft.notes, LIMITS.notesMax) || undefined,
-    status: draft.status,
+  const record: PersonRecord = {
+    ...clean(draft),
+    id: generateRecordId(category === 'ouvrier' ? 'ouv' : 'fid'),
+    referenceCode: generateReferenceCode(category),
+    status: 'actif',
     createdAt: now,
     updatedAt: now,
   };
-
-  const existing = safeReadArray<WorkerRecord>(STORAGE_KEY_WORKERS);
-  safeWriteArray(STORAGE_KEY_WORKERS, [record, ...existing]);
+  safeWriteArray(keyOf(category), [record, ...safeReadArray<PersonRecord>(keyOf(category))]);
+  queue({ op: 'insert', id: record.id, category, data: record });
   return record;
 }
 
-export function addMemberRecord(draft: MemberFormDraft): MemberRecord {
-  const now = new Date().toISOString();
-  const record: MemberRecord = {
-    id: generateRecordId('fid'),
-    referenceCode: generateReferenceCode('fidele'),
-    firstName: cleanText(draft.firstName, LIMITS.nameMax),
-    lastName: cleanText(draft.lastName, LIMITS.nameMax),
-    gender: draft.gender,
-    birthDate: draft.birthDate.trim() || undefined,
-    phone: cleanText(draft.phone, LIMITS.phoneMax),
-    email: cleanText(draft.email, LIMITS.emailMax).toLowerCase() || undefined,
-    city: cleanText(draft.city, LIMITS.cityMax),
-    neighborhood: cleanText(draft.neighborhood, LIMITS.neighborhoodMax) || undefined,
-    maritalStatus: draft.maritalStatus,
-    familySize: Math.round(draft.familySize),
-    baptized: Boolean(draft.baptized),
-    homeGroup: cleanText(draft.homeGroup, LIMITS.homeGroupMax) || undefined,
-    arrivalYear: Math.round(draft.arrivalYear),
-    notes: cleanText(draft.notes, LIMITS.notesMax) || undefined,
-    status: draft.status,
-    createdAt: now,
-    updatedAt: now,
-  };
-
-  const existing = safeReadArray<MemberRecord>(STORAGE_KEY_MEMBERS);
-  safeWriteArray(STORAGE_KEY_MEMBERS, [record, ...existing]);
-  return record;
-}
-
-export function updateWorkerRecord(
-  id: string,
-  updates: {
-    phone: string;
-    email: string;
-    city: string;
-    neighborhood: string;
-    department: string;
-    roleTitle: string;
-    availability: WorkerRecord['availability'];
-    trainingCompleted: boolean;
-    emergencyContact: string;
-    notes: string;
-    status: RecordStatus;
-  },
-): WorkerRecord | null {
-  const items = safeReadArray<WorkerRecord>(STORAGE_KEY_WORKERS);
-  const idx = items.findIndex((item) => item.id === id);
-  if (idx === -1) return null;
-
-  const updated: WorkerRecord = {
-    ...items[idx],
-    phone: cleanText(updates.phone, LIMITS.phoneMax),
-    email: cleanText(updates.email, LIMITS.emailMax).toLowerCase() || undefined,
-    city: cleanText(updates.city, LIMITS.cityMax),
-    neighborhood: cleanText(updates.neighborhood, LIMITS.neighborhoodMax) || undefined,
-    department: cleanText(updates.department, LIMITS.departmentMax),
-    roleTitle: cleanText(updates.roleTitle, LIMITS.roleTitleMax),
-    availability: updates.availability,
-    trainingCompleted: Boolean(updates.trainingCompleted),
-    emergencyContact:
-      cleanText(updates.emergencyContact, LIMITS.emergencyContactMax) || undefined,
-    notes: cleanText(updates.notes, LIMITS.notesMax) || undefined,
-    status: updates.status,
-    updatedAt: new Date().toISOString(),
-  };
-
-  items[idx] = updated;
-  safeWriteArray(STORAGE_KEY_WORKERS, items);
-  return updated;
-}
-
-export function updateMemberRecord(
-  id: string,
-  updates: {
-    phone: string;
-    email: string;
-    city: string;
-    neighborhood: string;
-    maritalStatus: MemberRecord['maritalStatus'];
-    familySize: number;
-    baptized: boolean;
-    homeGroup: string;
-    notes: string;
-    status: RecordStatus;
-  },
-): MemberRecord | null {
-  const items = safeReadArray<MemberRecord>(STORAGE_KEY_MEMBERS);
-  const idx = items.findIndex((item) => item.id === id);
-  if (idx === -1) return null;
-
-  const updated: MemberRecord = {
-    ...items[idx],
-    phone: cleanText(updates.phone, LIMITS.phoneMax),
-    email: cleanText(updates.email, LIMITS.emailMax).toLowerCase() || undefined,
-    city: cleanText(updates.city, LIMITS.cityMax),
-    neighborhood: cleanText(updates.neighborhood, LIMITS.neighborhoodMax) || undefined,
-    maritalStatus: updates.maritalStatus,
-    familySize: Math.round(updates.familySize),
-    baptized: Boolean(updates.baptized),
-    homeGroup: cleanText(updates.homeGroup, LIMITS.homeGroupMax) || undefined,
-    notes: cleanText(updates.notes, LIMITS.notesMax) || undefined,
-    status: updates.status,
-    updatedAt: new Date().toISOString(),
-  };
-
-  items[idx] = updated;
-  safeWriteArray(STORAGE_KEY_MEMBERS, items);
-  return updated;
+export function updateRecord(category: PersonCategory, id: string, updates: PersonDraft & Pick<PersonRecord, 'status'>): void {
+  const items = safeReadArray<PersonRecord>(keyOf(category));
+  const i = items.findIndex((item) => item.id === id);
+  if (i === -1) return;
+  items[i] = { ...items[i], ...clean(updates), status: updates.status, updatedAt: new Date().toISOString() };
+  safeWriteArray(keyOf(category), items);
+  queue({ op: 'update', id, category, data: items[i] });
 }
 
 export function deleteStoredRecord(category: 'ouvrier' | 'fidele', id: string): void {
@@ -188,26 +78,11 @@ export function deleteStoredRecord(category: 'ouvrier' | 'fidele', id: string): 
     key,
     items.filter((item) => item.id !== id),
   );
+  queue({ op: 'delete', id });
 }
 
 export function exportRecordsCsv(workers: WorkerRecord[], members: MemberRecord[]): void {
-  const headers = [
-    'Référence',
-    'Catégorie',
-    'Statut',
-    'Prénom',
-    'Nom',
-    'Genre',
-    'Téléphone',
-    'E-mail',
-    'Ville',
-    'Quartier',
-    'Département / Cellule',
-    'Fonction / Situation',
-    'Année',
-    'Formation / Baptême',
-    'Remarques',
-  ];
+  const headers = ['Référence', 'Catégorie', 'Statut', 'Nom', 'Prénom', 'Sexe', 'Téléphone', 'Profession', 'Localisation', 'Urgence'];
 
   const escapeCsv = (val: string | number | boolean | undefined): string => {
     const str = String(val ?? '').replace(/"/g, '""');
@@ -216,52 +91,10 @@ export function exportRecordsCsv(workers: WorkerRecord[], members: MemberRecord[
 
   const rows: string[] = [headers.map(escapeCsv).join(';')];
 
-  for (const w of workers) {
-    rows.push(
-      [
-        w.referenceCode,
-        'Ouvrier',
-        w.status,
-        w.firstName,
-        w.lastName,
-        w.gender,
-        w.phone,
-        w.email ?? '',
-        w.city,
-        w.neighborhood ?? '',
-        w.department,
-        w.roleTitle,
-        w.startYear,
-        w.trainingCompleted ? 'Formé' : 'À former',
-        w.notes ?? '',
-      ]
-        .map(escapeCsv)
-        .join(';'),
-    );
-  }
-
-  for (const m of members) {
-    rows.push(
-      [
-        m.referenceCode,
-        'Fidèle',
-        m.status,
-        m.firstName,
-        m.lastName,
-        m.gender,
-        m.phone,
-        m.email ?? '',
-        m.city,
-        m.neighborhood ?? '',
-        m.homeGroup ?? '',
-        m.maritalStatus,
-        m.arrivalYear,
-        m.baptized ? 'Baptisé' : 'Non baptisé',
-        m.notes ?? '',
-      ]
-        .map(escapeCsv)
-        .join(';'),
-    );
+  for (const [label, list] of [['Ouvrier', workers], ['Fidèle', members]] as const) {
+    for (const r of list) {
+      rows.push([r.referenceCode, label, r.status, r.lastName, r.firstName, r.gender, r.phone, r.profession, r.city, r.emergencyContact].map(escapeCsv).join(';'));
+    }
   }
 
   const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
@@ -313,6 +146,7 @@ export function importBackupJson(raw: string): { added: number } {
     if (w && typeof w.id === 'string' && typeof w.firstName === 'string' && !workerIds.has(w.id)) {
       currentWorkers.unshift(w);
       workerIds.add(w.id);
+      queue({ op: 'insert', id: w.id, category: 'ouvrier', data: w });
       added += 1;
     }
   }
@@ -320,6 +154,7 @@ export function importBackupJson(raw: string): { added: number } {
     if (m && typeof m.id === 'string' && typeof m.firstName === 'string' && !memberIds.has(m.id)) {
       currentMembers.unshift(m);
       memberIds.add(m.id);
+      queue({ op: 'insert', id: m.id, category: 'fidele', data: m });
       added += 1;
     }
   }

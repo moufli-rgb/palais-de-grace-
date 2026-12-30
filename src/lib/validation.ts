@@ -1,4 +1,4 @@
-import type { MemberFormDraft, WorkerFormDraft } from '../types';
+import type { PersonDraft } from '../types';
 
 export const OPTIONAL_EMAIL_REGEX = /^([^@\s]+@[^@\s]+\.[^@\s]+)?$/;
 export const OPTIONAL_DATE_REGEX = /^([0-9]{4}-[0-9]{2}-[0-9]{2})?$/;
@@ -47,80 +47,14 @@ export function cleanText(value: string, maxLength: number): string {
 
 export type ValidationErrors = Record<string, string>;
 
-export function validateWorkerDraft(draft: WorkerFormDraft): ValidationErrors {
+export function validateDraft(d: PersonDraft): ValidationErrors {
   const errors: ValidationErrors = {};
-
-  if (draft.firstName.trim().length < LIMITS.nameMin) {
-    errors.firstName = 'Indiquez le prénom (2 caractères minimum).';
-  }
-  if (draft.lastName.trim().length < LIMITS.nameMin) {
-    errors.lastName = 'Indiquez le nom de famille (2 caractères minimum).';
-  }
-  if (draft.birthDate && !OPTIONAL_DATE_REGEX.test(draft.birthDate)) {
-    errors.birthDate = 'Format de date invalide.';
-  }
-  if (!PHONE_REGEX.test(draft.phone.trim())) {
-    errors.phone = 'Numéro de téléphone invalide (8 à 24 chiffres ou +).';
-  }
-  if (draft.email.trim() && !OPTIONAL_EMAIL_REGEX.test(draft.email.trim())) {
-    errors.email = 'Adresse e-mail invalide.';
-  }
-  if (draft.city.trim().length < LIMITS.cityMin) {
-    errors.city = 'Indiquez la ville de résidence.';
-  }
-  if (draft.department.trim().length < LIMITS.departmentMin) {
-    errors.department = 'Sélectionnez le département.';
-  }
-  if (draft.roleTitle.trim().length < LIMITS.roleTitleMin) {
-    errors.roleTitle = 'Précisez la fonction (ex. Hôte, Chantre).';
-  }
-  if (
-    !Number.isInteger(draft.startYear) ||
-    draft.startYear < LIMITS.yearMin ||
-    draft.startYear > LIMITS.yearMax
-  ) {
-    errors.startYear = `Année entre ${LIMITS.yearMin} et ${LIMITS.yearMax}.`;
-  }
-
-  return errors;
-}
-
-export function validateMemberDraft(draft: MemberFormDraft): ValidationErrors {
-  const errors: ValidationErrors = {};
-
-  if (draft.firstName.trim().length < LIMITS.nameMin) {
-    errors.firstName = 'Indiquez le prénom (2 caractères minimum).';
-  }
-  if (draft.lastName.trim().length < LIMITS.nameMin) {
-    errors.lastName = 'Indiquez le nom de famille (2 caractères minimum).';
-  }
-  if (draft.birthDate && !OPTIONAL_DATE_REGEX.test(draft.birthDate)) {
-    errors.birthDate = 'Format de date invalide.';
-  }
-  if (!PHONE_REGEX.test(draft.phone.trim())) {
-    errors.phone = 'Numéro de téléphone invalide (8 à 24 chiffres ou +).';
-  }
-  if (draft.email.trim() && !OPTIONAL_EMAIL_REGEX.test(draft.email.trim())) {
-    errors.email = 'Adresse e-mail invalide.';
-  }
-  if (draft.city.trim().length < LIMITS.cityMin) {
-    errors.city = 'Indiquez la ville de résidence.';
-  }
-  if (
-    !Number.isInteger(draft.familySize) ||
-    draft.familySize < LIMITS.familyMin ||
-    draft.familySize > LIMITS.familyMax
-  ) {
-    errors.familySize = `Nombre entre ${LIMITS.familyMin} et ${LIMITS.familyMax}.`;
-  }
-  if (
-    !Number.isInteger(draft.arrivalYear) ||
-    draft.arrivalYear < LIMITS.yearMin ||
-    draft.arrivalYear > LIMITS.yearMax
-  ) {
-    errors.arrivalYear = `Année entre ${LIMITS.yearMin} et ${LIMITS.yearMax}.`;
-  }
-
+  if (d.lastName.trim().length < LIMITS.nameMin) errors.lastName = 'Indiquez le nom (2 caractères minimum).';
+  if (d.firstName.trim().length < LIMITS.nameMin) errors.firstName = 'Indiquez le prénom (2 caractères minimum).';
+  if (!PHONE_REGEX.test(d.phone.trim())) errors.phone = 'Numéro invalide (8 à 24 caractères).';
+  if (!d.profession.trim()) errors.profession = 'Indiquez la profession.';
+  if (d.city.trim().length < LIMITS.cityMin) errors.city = 'Indiquez la localisation.';
+  if (!PHONE_REGEX.test(d.emergencyContact.trim())) errors.emergencyContact = 'Numéro d’urgence invalide (8 à 24 caractères).';
   return errors;
 }
 
