@@ -17,7 +17,7 @@ export function Gate({ children }: { children: ReactNode }) {
     const allowed = error ? localStorage.getItem('pdg_verifie') === uid : data.length > 0;
     if (!allowed) {
       await supabase!.auth.signOut();
-      setMessage(error ? 'Vérification impossible. Vérifiez la connexion.' : 'Ce compte n’est pas autorisé.');
+      setMessage(error ? `Vérification impossible : ${error.message}` : 'Ce compte n’est pas autorisé.');
       return setState('out');
     }
     localStorage.setItem('pdg_verifie', uid);

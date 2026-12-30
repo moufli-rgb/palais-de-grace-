@@ -1,48 +1,55 @@
--- À exécuter dans Supabase > SQL Editor
+-- À exécuter en entier dans Supabase > SQL Editor (peut être relancé sans risque)
 create table if not exists public.responsables (
   user_id uuid primary key references auth.users on delete cascade
 );
-create table if not exists public.fiches (
+-- Une colonne par information du formulaire
+create table if not exists public.registre (
   id text primary key,
-  category text not null check (category in ('ouvrier', 'fidele')),
-  data jsonb not null,
-  updated_at timestamptz not null default now()
+  reference text not null,
+  categorie text not null check (categorie in ('ouvrier', 'fidele')),
+  nom text not null default '',
+  prenom text not null default '',
+  telephone text not null default '',
+  profession text not null default '',
+  sexe text not null default '',
+  localisation text not null default '',
+  urgence text not null default '',
+  statut text not null default 'actif',
+  cree_le timestamptz not null default now(),
+  modifie_le timestamptz not null default now()
 );
 alter table public.responsables enable row level security;
-alter table public.fiches enable row level security;
+alter table public.registre enable row level security;
 
-revoke all on public.responsables, public.fiches from anon, authenticated;
+revoke all on public.responsables, public.registre from anon, authenticated;
+grant usage on schema public to authenticated;
 grant select on public.responsables to authenticated;
-grant select, insert, update, delete on public.fiches to authenticated;
+grant select, insert, update, delete on public.registre to authenticated;
 
 drop policy if exists "voir son propre accès" on public.responsables;
-drop policy if exists "responsables uniquement" on public.fiches;
 create policy "voir son propre accès" on public.responsables
   for select to authenticated using (user_id = (select auth.uid()));
-create policy "responsables uniquement" on public.fiches
+drop policy if exists "responsables du registre" on public.registre;
+create policy "responsables du registre" on public.registre
   for all to authenticated
   using (exists (select 1 from public.responsables r where r.user_id = (select auth.uid())))
   with check (exists (select 1 from public.responsables r where r.user_id = (select auth.uid())));
 
--- Listes lisibles dans le Table Editor
-drop view if exists public.liste_fideles;
-create view public.liste_fideles with (security_invoker = true) as
-  select data->>'lastName' as nom, data->>'firstName' as prenom, data->>'phone' as telephone,
-    data->>'profession' as profession, data->>'gender' as sexe, data->>'city' as localisation,
-    data->>'emergencyContact' as urgence
-  from public.fiches where category = 'fidele';
-revoke all on public.liste_fideles from anon, authenticated;
-grant select on public.liste_fideles to authenticated;
-drop view if exists public.liste_ouvriers;
-create view public.liste_ouvriers with (security_invoker = true) as
-  select data->>'lastName' as nom, data->>'firstName' as prenom, data->>'phone' as telephone,
-    data->>'profession' as profession, data->>'gender' as sexe, data->>'city' as localisation,
-    data->>'emergencyContact' as urgence
-  from public.fiches where category = 'ouvrier';
-revoke all on public.liste_ouvriers from anon, authenticated;
-grant select on public.liste_ouvriers to authenticated;
+-- Reprend les fiches de l'ancienne table « fiches », si elle existe
+do $$ begin
+  if to_regclass('public.fiches') is not null then
+    insert into public.registre
+    select id, coalesce(data->>'referenceCode', id), category,
+      coalesce(data->>'lastName', ''), coalesce(data->>'firstName', ''), coalesce(data->>'phone', ''),
+      coalesce(data->>'profession', ''), coalesce(data->>'gender', ''), coalesce(data->>'city', ''),
+      coalesce(data->>'emergencyContact', ''), coalesce(data->>'status', 'actif'),
+      coalesce((data->>'createdAt')::timestamptz, updated_at), updated_at
+    from public.fiches
+    on conflict (id) do nothing;
+  end if;
+end $$;
 
--- APRÈS avoir créé un compte (Authentication > Users), autorisez-le
--- en remplaçant l'adresse puis en exécutant ces deux lignes sans les tirets :
+-- APRÈS avoir créé un compte (Authentication > Users), retirez les tirets,
+-- mettez votre adresse et exécutez :
 -- insert into public.responsables
---   select id from auth.users where email = 'responsable@exemple.com';
+--   select id from auth.users where email = 'votre@email.com' on conflict do nothing;
