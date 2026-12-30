@@ -43,11 +43,11 @@ export function queue(op: Op) {
 
 /** Une seule fois par appareil : envoie les fiches déjà saisies. */
 export function migrateLocal() {
-  if (localStorage.getItem('pdg_migre')) return;
+  if (localStorage.getItem('pdg_migre') === '2') return;
   (Object.keys(CACHE) as Category[]).forEach((category) =>
     read<{ id: string }>(CACHE[category]).forEach((data) => push({ op: 'insert', id: data.id, category, data })),
   );
-  localStorage.setItem('pdg_migre', '1');
+  localStorage.setItem('pdg_migre', '2');
 }
 
 async function run() {
